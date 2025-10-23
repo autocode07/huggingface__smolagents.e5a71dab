@@ -479,44 +479,41 @@ def evaluate_boolop(
         return False
 
 
-def evaluate_binop(
-    binop: ast.BinOp,
-    state: Dict[str, Any],
-    static_tools: Dict[str, Callable],
-    custom_tools: Dict[str, Callable],
-    authorized_imports: List[str],
-) -> Any:
-    # Recursively evaluate the left and right operands
-    left_val = evaluate_ast(binop.left, state, static_tools, custom_tools, authorized_imports)
-    right_val = evaluate_ast(binop.right, state, static_tools, custom_tools, authorized_imports)
-
-    # Determine the operation based on the type of the operator in the BinOp
+def evaluate_binop(binop: ast.BinOp, state: Dict[str, Any], static_tools:
+    Dict[str, Callable], custom_tools: Dict[str, Callable],
+    authorized_imports: List[str]) ->Any:
+    """TODO: Implement this function"""
+    left = evaluate_ast(binop.left, state, static_tools, custom_tools, authorized_imports)
+    right = evaluate_ast(binop.right, state, static_tools, custom_tools, authorized_imports)
+    
     if isinstance(binop.op, ast.Add):
-        return left_val + right_val
+        return left + right
     elif isinstance(binop.op, ast.Sub):
-        return left_val - right_val
+        return left - right
     elif isinstance(binop.op, ast.Mult):
-        return left_val * right_val
+        return left * right
     elif isinstance(binop.op, ast.Div):
-        return left_val / right_val
+        return left / right
     elif isinstance(binop.op, ast.Mod):
-        return left_val % right_val
+        return left % right
     elif isinstance(binop.op, ast.Pow):
-        return left_val**right_val
+        return left ** right
     elif isinstance(binop.op, ast.FloorDiv):
-        return left_val // right_val
-    elif isinstance(binop.op, ast.BitAnd):
-        return left_val & right_val
-    elif isinstance(binop.op, ast.BitOr):
-        return left_val | right_val
-    elif isinstance(binop.op, ast.BitXor):
-        return left_val ^ right_val
+        return left // right
     elif isinstance(binop.op, ast.LShift):
-        return left_val << right_val
+        return left << right
     elif isinstance(binop.op, ast.RShift):
-        return left_val >> right_val
+        return left >> right
+    elif isinstance(binop.op, ast.BitOr):
+        return left | right
+    elif isinstance(binop.op, ast.BitXor):
+        return left ^ right
+    elif isinstance(binop.op, ast.BitAnd):
+        return left & right
+    elif isinstance(binop.op, ast.MatMult):
+        return left @ right
     else:
-        raise NotImplementedError(f"Binary operation {type(binop.op).__name__} is not implemented.")
+        raise InterpreterError(f"Binary operation {binop.op.__class__.__name__} is not supported.")
 
 
 def evaluate_assign(
