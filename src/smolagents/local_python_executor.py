@@ -997,7 +997,7 @@ def get_safe_module(raw_module, authorized_imports, visited=None):
     for attr_name in dir(raw_module):
         # Skip dangerous patterns at any level
         if any(
-            pattern in raw_module.__name__.split(".") + [attr_name]
+            pattern in [attr_name] + raw_module.__name__.split(".")
             and not check_module_authorized(pattern, authorized_imports)
             for pattern in DANGEROUS_PATTERNS
         ):
