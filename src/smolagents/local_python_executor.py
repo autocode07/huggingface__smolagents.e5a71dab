@@ -868,39 +868,57 @@ def evaluate_listcomp(
     return inner_evaluate(listcomp.generators, 0, state)
 
 
-def evaluate_try(
-    try_node: ast.Try,
-    state: Dict[str, Any],
-    static_tools: Dict[str, Callable],
-    custom_tools: Dict[str, Callable],
-    authorized_imports: List[str],
-) -> None:
+def evaluate_try(try_node: ast.Try, state: Dict[str, Any], static_tools:
+    Dict[str, Callable], custom_tools: Dict[str, Callable],
+    authorized_imports: List[str]) ->None:
+    """Evaluate a try-except-else-finally statement"""
+    exception_occurred = False
+    exception_handled = False
+    raised_exception = None
+    
+    # Execute try block
     try:
         for stmt in try_node.body:
             evaluate_ast(stmt, state, static_tools, custom_tools, authorized_imports)
     except Exception as e:
-        matched = False
+        exception_occurred = True
+        raised_exception = e
+        
+        # Check except handlers
         for handler in try_node.handlers:
-            if handler.type is None or isinstance(
-                e,
-                evaluate_ast(handler.type, state, static_tools, custom_tools, authorized_imports),
-            ):
-                matched = True
+            if handler.type is None:  # bare except clause
+                exception_handled = True
                 if handler.name:
                     state[handler.name] = e
                 for stmt in handler.body:
                     evaluate_ast(stmt, state, static_tools, custom_tools, authorized_imports)
                 break
-        if not matched:
-            raise e
-    else:
-        if try_node.orelse:
-            for stmt in try_node.orelse:
-                evaluate_ast(stmt, state, static_tools, custom_tools, authorized_imports)
-    finally:
-        if try_node.finalbody:
-            for stmt in try_node.finalbody:
-                evaluate_ast(stmt, state, static_tools, custom_tools, authorized_imports)
+            else:
+                # Evaluate the exception type
+                exc_type = evaluate_ast(handler.type, state, static_tools, custom_tools, authorized_imports)
+                if isinstance(e, exc_type):
+                    exception_handled = True
+                    if handler.name:
+                        state[handler.name] = e
+                    for stmt in handler.body:
+                        evaluate_ast(stmt, state, static_tools, custom_tools, authorized_imports)
+                    break
+    
+    # Execute else block if no exception occurred
+    if not exception_occurred and try_node.orelse:
+        for stmt in try_node.orelse:
+            evaluate_ast(stmt, state, static_tools, custom_tools, authorized_imports)
+    
+    # Always execute finally block
+    if try_node.finalbody:
+        for stmt in try_node.finalbody:
+            evaluate_ast(stmt, state, static_tools, custom_tools, authorized_imports)
+    
+    # Re-raise unhandled exceptions
+    if exception_occurred and not exception_handled:
+        raise raised_exception
+    
+    return None
 
 
 def evaluate_raise(
